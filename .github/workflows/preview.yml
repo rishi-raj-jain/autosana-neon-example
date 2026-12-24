@@ -86,7 +86,7 @@ jobs:
         run: |
           BATCH=$(curl -s -X POST https://backend.autosana.ai/api/v1/flows/run \
             -H "X-API-Key: $AUTOSANA_KEY" -H "Content-Type: application/json" \
-            -d '{"app_id":"orders-preview","labels":["neon-docs-pr"]}' | jq -r .batch_id)
+            -d '{"app_id":"orders-preview","labels":["preview-smoke"]}' | jq -r .batch_id)
           echo "batch_id=$BATCH"
           for attempt in $(seq 1 120); do
             RESULT=$(curl -s "https://backend.autosana.ai/api/v1/runs/status?batch_id=$BATCH" -H "X-API-Key: $AUTOSANA_KEY")
