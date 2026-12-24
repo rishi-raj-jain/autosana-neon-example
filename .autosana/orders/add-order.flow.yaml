@@ -1,6 +1,6 @@
 name: Add an order
 description: A new order appears in the orders table with its status after the form is submitted.
-labels: [smoke]
+labels: [preview-smoke]
 instructions: |
   Open ${env:BASE_URL}.
   In the Customer field, type Jordan Kim.
