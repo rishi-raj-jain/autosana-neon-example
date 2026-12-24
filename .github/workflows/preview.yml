@@ -1,0 +1,85 @@
+name: Preview on a Neon branch
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  deployments: read
+
+concurrency:
+  group: preview-pr-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PREVIEW_BRANCH: preview/pr-${{ github.event.number }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Create the Neon branch
+        id: branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: ${{ env.PREVIEW_BRANCH }}
+          parent_branch: main
+          api_key: ${{ secrets.NEON_API_KEY }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations and seed data
+        env:
+          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+        run: |
+          npm run migrate
+          npm run seed
+
+      - name: Deploy the preview function
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          npm install -g neon
+          neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH" --wait
+
+      - name: Read the preview URL
+        id: url
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          URL=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .invocation_url)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Register the preview and run Autosana flows
+        uses: autosana/autosana-ci@main
+        with:
+          api-key: ${{ secrets.AUTOSANA_KEY }}
+          platform: web
+          app-id: orders-preview
+          name: Orders preview
+          url: ${{ steps.url.outputs.url }}
+          variables: BASE_URL=${{ steps.url.outputs.url }}
+          flow-keys: orders/list-seeded-orders,orders/add-order
+
+  delete-branch:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the Neon branch
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: preview/pr-${{ github.event.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
