@@ -79,7 +79,7 @@ jobs:
           name: Orders preview
           url: ${{ steps.url.outputs.url }}
           variables: BASE_URL=${{ steps.url.outputs.url }}
-          flow-keys: orders/list-seeded-orders,orders/add-order
+          labels: neon-docs-pr
 
   delete-branch:
     if: github.event.action == 'closed'
