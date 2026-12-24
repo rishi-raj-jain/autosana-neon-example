@@ -80,7 +80,7 @@ jobs:
           AUTOSANA_API_KEY: ${{ secrets.AUTOSANA_KEY }}
         run: |
           pipx install autosana
-          autosana run --cloud --app-id orders-preview --label preview-smoke --wait
+          autosana run --cloud --app-id orders-preview --branch "$GITHUB_HEAD_REF" --label preview-smoke --wait
 
   delete-branch:
     if: github.event.action == 'closed'
