@@ -52,7 +52,7 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
           npm install -g neon
-          timeout 180 neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH" --no-wait || echo "deploy command exited with $?, polling the status"
+          neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH" --no-wait
           for attempt in $(seq 1 60); do
             STATUS=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .current_deployment.status)
             echo "deployment status: $STATUS"
