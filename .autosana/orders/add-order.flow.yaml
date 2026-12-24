@@ -1,10 +1,11 @@
 name: Add an order
-description: A new order appears in the orders table after the form is submitted.
+description: A new order appears in the orders table with its status after the form is submitted.
 labels: [smoke]
 instructions: |
   Open ${env:BASE_URL}.
   In the Customer field, type Jordan Kim.
   In the Item field, type Plant pot.
   In the Amount (USD) field, type 12.50.
+  In the Status field, choose shipped.
   Click Add order.
-  Verify the page reloads and the orders table has a row for Jordan Kim with the item Plant pot and the amount $12.50.
+  Verify the page reloads and the orders table has a row for Jordan Kim with the item Plant pot, the amount $12.50, and the status shipped.
