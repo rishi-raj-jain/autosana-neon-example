@@ -3,7 +3,10 @@ import { attachDatabasePool } from '@neon/functions';
 import { Pool } from 'pg';
 
 // The pool is created once at module scope so it is reused across requests.
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+});
 attachDatabasePool(pool);
 
 const app = new Hono();
@@ -33,8 +36,16 @@ app.post('/orders', async (c) => {
   const customerName = String(form.customer_name ?? '').trim();
   const item = String(form.item ?? '').trim();
   const amountCents = Math.round(Number(form.amount_usd ?? 0) * 100);
-  if (!customerName || !item || !Number.isFinite(amountCents) || amountCents < 0) {
-    return c.text('Customer, item, and a non-negative amount are required.', 400);
+  if (
+    !customerName ||
+    !item ||
+    !Number.isFinite(amountCents) ||
+    amountCents < 0
+  ) {
+    return c.text(
+      'Customer, item, and a non-negative amount are required.',
+      400,
+    );
   }
   await pool.query(
     'INSERT INTO orders (customer_name, item, amount_cents) VALUES ($1, $2, $3)',

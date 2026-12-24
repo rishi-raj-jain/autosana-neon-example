@@ -1,8 +1,11 @@
 name: List the seeded orders
 description: The orders table shows the three seeded orders.
 labels: [preview-smoke]
-instructions: |
-  Open ${env:BASE_URL}.
-  Verify the orders table has a row for Alex Lopez with the item Notebook and the amount $12.00.
-  Verify the table has a row for Sam Rivera with the item Desk lamp and the amount $34.00.
-  Verify the table has a row for Priya Nair with the item Water bottle and the amount $18.00.
+instructions:
+  - Open ${env:BASE_URL}.
+  - Verify the orders table has a row for Alex Lopez with the item
+    Notebook and the amount $12.00.
+  - Verify the table has a row for Sam Rivera with the item Desk lamp
+    and the amount $34.00.
+  - Verify the table has a row for Priya Nair with the item Water
+    bottle and the amount $18.00.
