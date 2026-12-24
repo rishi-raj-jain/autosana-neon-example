@@ -1,6 +1,6 @@
 name: List the seeded orders
 description: The orders table shows the three seeded orders.
-labels: [smoke]
+labels: [preview-smoke]
 instructions: |
   Open ${env:BASE_URL}.
   Verify the orders table has a row for Alex Lopez with the item Notebook and the amount $12.00.
