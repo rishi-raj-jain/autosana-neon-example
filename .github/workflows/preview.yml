@@ -52,7 +52,15 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
           npm install -g neon
-          neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH" --wait
+          neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH"
+          for attempt in $(seq 1 60); do
+            STATUS=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .current_deployment.status)
+            echo "deployment status: $STATUS"
+            if [ "$STATUS" = "completed" ]; then exit 0; fi
+            if [ "$STATUS" = "failed" ]; then exit 1; fi
+            sleep 5
+          done
+          exit 1
 
       - name: Read the preview URL
         id: url
