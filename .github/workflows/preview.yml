@@ -70,7 +70,7 @@ jobs:
           URL=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .invocation_url)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
-      - name: Register the preview and run Autosana flows
+      - name: Register the preview with Autosana
         uses: autosana/autosana-ci@main
         with:
           api-key: ${{ secrets.AUTOSANA_KEY }}
@@ -79,7 +79,22 @@ jobs:
           name: Orders preview
           url: ${{ steps.url.outputs.url }}
           variables: BASE_URL=${{ steps.url.outputs.url }}
-          labels: neon-docs-pr
+
+      - name: Run the Autosana flows by label
+        env:
+          AUTOSANA_KEY: ${{ secrets.AUTOSANA_KEY }}
+        run: |
+          BATCH=$(curl -s -X POST https://backend.autosana.ai/api/v1/flows/run \
+            -H "X-API-Key: $AUTOSANA_KEY" -H "Content-Type: application/json" \
+            -d '{"app_id":"orders-preview","labels":["neon-docs-pr"]}' | jq -r .batch_id)
+          echo "batch_id=$BATCH"
+          for attempt in $(seq 1 120); do
+            RESULT=$(curl -s "https://backend.autosana.ai/api/v1/runs/status?batch_id=$BATCH" -H "X-API-Key: $AUTOSANA_KEY")
+            if [ "$(echo "$RESULT" | jq -r .is_complete)" = "true" ]; then break; fi
+            sleep 10
+          done
+          echo "$RESULT" | jq -r '.run_groups[].runs[] | "\(.status)  \(.name)  \(.url)"'
+          test "$(echo "$RESULT" | jq -r .summary.failed_flows)" = "0"
 
   delete-branch:
     if: github.event.action == 'closed'
