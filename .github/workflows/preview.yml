@@ -53,22 +53,17 @@ jobs:
         run: |
           npm install -g neon
           neon functions deploy orders --src functions/orders.mjs --branch "$PREVIEW_BRANCH" --no-wait
-          for attempt in $(seq 1 60); do
-            STATUS=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .current_deployment.status)
-            echo "deployment status: $STATUS"
-            if [ "$STATUS" = "completed" ]; then exit 0; fi
-            if [ "$STATUS" = "failed" ]; then exit 1; fi
-            sleep 5
-          done
-          exit 1
 
       - name: Read the preview URL
         id: url
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
-          URL=$(neon functions get orders --branch "$PREVIEW_BRANCH" -o json | jq -r .invocation_url)
+          URL=$(neon functions get orders --branch "$PREVIEW_BRANCH" | awk '$1 == "URL" {print $2}')
           echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the preview function
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 10 --retry-all-errors "${{ steps.url.outputs.url }}health"
 
       - name: Register the preview with Autosana
         uses: autosana/autosana-ci@main
@@ -80,29 +75,12 @@ jobs:
           url: ${{ steps.url.outputs.url }}
           variables: BASE_URL=${{ steps.url.outputs.url }}
 
-      - name: Run the Autosana flows by label
+      - name: Run the labeled Autosana flows
         env:
-          AUTOSANA_KEY: ${{ secrets.AUTOSANA_KEY }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTOSANA_API_KEY: ${{ secrets.AUTOSANA_KEY }}
         run: |
-          APP_ID=$(curl -s https://backend.autosana.ai/api/v1/apps -H "X-API-Key: $AUTOSANA_KEY" \
-            | jq -r '.apps[] | select(.app_id == "orders-preview") | .id')
-          BUILD_ID=$(curl -s "https://backend.autosana.ai/api/v1/apps/$APP_ID/builds?commit_sha=$HEAD_SHA" \
-            -H "X-API-Key: $AUTOSANA_KEY" | jq -r '.builds[0].id')
-          echo "app_id=$APP_ID build_id=$BUILD_ID"
-          test -n "$BUILD_ID" && test "$BUILD_ID" != "null"
-          BODY=$(jq -n --arg build "$BUILD_ID" '{app_id: "orders-preview", app_build_id: $build, labels: ["preview-smoke"]}')
-          BATCH=$(curl -s -X POST https://backend.autosana.ai/api/v1/flows/run \
-            -H "X-API-Key: $AUTOSANA_KEY" -H "Content-Type: application/json" -d "$BODY" | jq -r .batch_id)
-          echo "batch_id=$BATCH"
-          for attempt in $(seq 1 120); do
-            RESULT=$(curl -s "https://backend.autosana.ai/api/v1/runs/status?batch_id=$BATCH" -H "X-API-Key: $AUTOSANA_KEY")
-            if [ "$(echo "$RESULT" | jq -r .is_complete)" = "true" ]; then break; fi
-            sleep 10
-          done
-          echo "$RESULT" | jq -r '.run_groups[].runs[] | "\(.status)  \(.name)  \(.url)"'
-          echo "$RESULT" | jq -e '.is_complete == true and .summary.total_flows > 0
-            and (.summary.failed_flows + .summary.error_flows + .summary.terminated_flows + .summary.skipped_flows) == 0'
+          pipx install autosana
+          autosana run --cloud --app-id orders-preview --label preview-smoke --wait
 
   delete-branch:
     if: github.event.action == 'closed'
