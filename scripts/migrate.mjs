@@ -2,7 +2,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import pg from 'pg';
 
-// Applies each file in migrations/ once, in filename order, and records it in schema_migrations.
+// Applies each file in migrations/ once, in filename order.
+// Each applied file is recorded in schema_migrations.
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL,
 });

@@ -26,7 +26,8 @@ app.get('/health', (c) =>
 
 app.get('/api/orders', async (c) => {
   const { rows } = await pool.query(
-    'SELECT id, customer_name, item, amount_cents FROM orders ORDER BY created_at, id',
+    'SELECT id, customer_name, item, amount_cents, status ' +
+      'FROM orders ORDER BY created_at, id',
   );
   return c.json(rows);
 });
@@ -36,6 +37,7 @@ app.post('/orders', async (c) => {
   const customerName = String(form.customer_name ?? '').trim();
   const item = String(form.item ?? '').trim();
   const amountCents = Math.round(Number(form.amount_usd ?? 0) * 100);
+  const status = String(form.status ?? 'pending');
   if (
     !customerName ||
     !item ||
@@ -47,16 +49,21 @@ app.post('/orders', async (c) => {
       400,
     );
   }
+  if (!['pending', 'paid', 'fulfilled'].includes(status)) {
+    return c.text('Status must be pending, paid, or fulfilled.', 400);
+  }
   await pool.query(
-    'INSERT INTO orders (customer_name, item, amount_cents) VALUES ($1, $2, $3)',
-    [customerName, item, amountCents],
+    'INSERT INTO orders (customer_name, item, amount_cents, status) ' +
+      'VALUES ($1, $2, $3, $4)',
+    [customerName, item, amountCents, status],
   );
   return c.redirect('/', 303);
 });
 
 app.get('/', async (c) => {
   const { rows } = await pool.query(
-    'SELECT id, customer_name, item, amount_cents FROM orders ORDER BY created_at, id',
+    'SELECT id, customer_name, item, amount_cents, status ' +
+      'FROM orders ORDER BY created_at, id',
   );
   const items = rows
     .map(
@@ -64,6 +71,7 @@ app.get('/', async (c) => {
         <td>${escapeHtml(row.customer_name)}</td>
         <td>${escapeHtml(row.item)}</td>
         <td>${formatUsd(row.amount_cents)}</td>
+        <td>${escapeHtml(row.status)}</td>
       </tr>`,
     )
     .join('\n');
@@ -79,7 +87,9 @@ app.get('/', async (c) => {
       <h1>Orders</h1>
       <table id="orders">
         <thead>
-          <tr><th>Customer</th><th>Item</th><th>Amount</th></tr>
+          <tr>
+            <th>Customer</th><th>Item</th><th>Amount</th><th>Status</th>
+          </tr>
         </thead>
         <tbody>
 ${items}
@@ -90,7 +100,23 @@ ${items}
       <form id="add-order" method="post" action="/orders">
         <label>Customer <input name="customer_name" required /></label>
         <label>Item <input name="item" required /></label>
-        <label>Amount (USD) <input name="amount_usd" type="number" step="0.01" min="0" required /></label>
+        <label>
+          Amount (USD)
+          <input
+            name="amount_usd"
+            type="number"
+            step="0.01"
+            min="0"
+            required
+          />
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="pending" selected>pending</option>
+            <option value="paid">paid</option>
+            <option value="fulfilled">fulfilled</option>
+          </select>
+        </label>
         <button type="submit">Add order</button>
       </form>
     </main>
