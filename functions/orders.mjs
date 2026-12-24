@@ -37,8 +37,8 @@ app.post('/orders', async (c) => {
   if (!customerName || !item || !Number.isFinite(amountCents) || amountCents < 0) {
     return c.text('Customer, item, and a non-negative amount are required.', 400);
   }
-  if (!['pending', 'paid', 'shipped'].includes(status)) {
-    return c.text('Status must be pending, paid, or shipped.', 400);
+  if (!['pending', 'paid', 'fulfilled'].includes(status)) {
+    return c.text('Status must be pending, paid, or fulfilled.', 400);
   }
   await pool.query(
     'INSERT INTO orders (customer_name, item, amount_cents, status) VALUES ($1, $2, $3, $4)',
@@ -89,7 +89,7 @@ ${items}
           <select name="status">
             <option value="pending" selected>pending</option>
             <option value="paid">paid</option>
-            <option value="shipped">shipped</option>
+            <option value="fulfilled">fulfilled</option>
           </select>
         </label>
         <button type="submit">Add order</button>

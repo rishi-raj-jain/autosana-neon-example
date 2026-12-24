@@ -6,6 +6,6 @@ instructions: |
   In the Customer field, type Jordan Kim.
   In the Item field, type Plant pot.
   In the Amount (USD) field, type 12.50.
-  In the Status field, choose shipped.
+  In the Status field, choose fulfilled.
   Click Add order.
-  Verify the page reloads and the orders table has a row for Jordan Kim with the item Plant pot, the amount $12.50, and the status shipped.
+  Verify the page reloads and the orders table has a row for Jordan Kim with the item Plant pot, the amount $12.50, and the status fulfilled.
